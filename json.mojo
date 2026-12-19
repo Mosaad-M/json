@@ -2159,7 +2159,10 @@ struct _ArrayIter[origin: ImmOrigin](
     def __has_next__(self) -> Bool:
         return self._left > 0
 
-    def __next__(mut self) -> JsonRef[Self.origin]:
+    def __next__(mut self) raises StopIteration -> JsonRef[Self.origin]:
+        # Mojo 1.3 ends a for loop on StopIteration and ignores __has_next__.
+        if self._left <= 0:
+            raise StopIteration()
         var r = JsonRef(self._doc, self._next)
         self._next += self._doc[]._slots[self._next].extent()
         self._left -= 1
@@ -2193,7 +2196,9 @@ struct _ObjectIter[origin: ImmOrigin](
     def __has_next__(self) -> Bool:
         return self._left > 0
 
-    def __next__(mut self) -> JsonMember[Self.origin]:
+    def __next__(mut self) raises StopIteration -> JsonMember[Self.origin]:
+        if self._left <= 0:
+            raise StopIteration()
         var k = self._next
         var m = JsonMember(self._doc, k, JsonRef(self._doc, k + 1))
         self._next = k + 1 + self._doc[]._slots[k + 1].extent()

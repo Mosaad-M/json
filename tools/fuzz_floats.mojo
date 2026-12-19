@@ -14,7 +14,6 @@ def main() raises:
     var args = argv()
     var f = open(String(args[1]), "r")
     var cases = parse_json(f.read())
-    f.close()
     var printed = String()
     var mismatches = 0
     for k in range(len(cases)):
@@ -27,7 +26,6 @@ def main() raises:
         printed += String(json_number(got)) + "\n"
     var out = open(String(args[2]), "w")
     out.write(printed)
-    out.close()
     print(len(cases), "cases,", mismatches, "parse mismatches")
     if mismatches > 0:
         raise Error(String(mismatches) + " parse mismatch(es)")
