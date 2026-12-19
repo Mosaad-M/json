@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.1.1
+
+### Fixed
+- `for` loops over `items()` and `entries()` read past the end of the document on Mojo 1.3.0
+  (out-of-bounds assert, or a wrong value in release builds). Mojo 1.3 ends a `for` loop on
+  `StopIteration` and ignores `__has_next__`; `__next__` of both iterators now raises it when
+  nothing is left. Still works on 1.2.x. A regression test covers empty, one-element, many and
+  nested arrays and objects.
+- Tests and tools build on Mojo 1.3.0: `String.find()` returns `Optional[Int]` (membership
+  tests instead), `FileHandle.close()` calls on locals dropped (the destructor closes), and
+  `reserve` became `reserve_bytes` in `tools/memprobe.mojo`. No library API change.
+
 ## 3.1.0
 
 ### Changed

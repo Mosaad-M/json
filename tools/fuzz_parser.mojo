@@ -44,7 +44,6 @@ def main() raises:
     var args = argv()
     var f = open(String(args[1]), "r")
     var docs = parse_json(f.read())
-    f.close()
     var out = String()
     var slowest_ns = 0
     var slowest = 0
@@ -75,7 +74,6 @@ def main() raises:
             out += "0" + msg + "\n"
     var o = open(String(args[2]), "w")
     o.write(out)
-    o.close()
     print(
         len(docs),
         "documents; slowest #",

@@ -8,6 +8,7 @@ from std.memory import bitcast
 from json import (
     _eisel_lemire,
     JSON_OBJECT,
+    JsonRef,
     JsonValue,
     parse_json,
     json_null,
@@ -283,7 +284,7 @@ def test_print_number() raises:
     assert_str_eq(String(parse_json("42")), "42", "print int")
     var s = String(parse_json("3.14"))
     # Float rendering may vary; just check it contains 3.14
-    assert_true(s.find("3.14") >= 0, "print float contains 3.14")
+    assert_true("3.14" in s, "print float contains 3.14")
 
 
 def test_print_string() raises:
@@ -296,8 +297,8 @@ def test_print_array() raises:
 
 def test_print_object() raises:
     var s = String(parse_json('{"a": 1}'))
-    assert_true(s.find('"a"') >= 0, "print obj has key a")
-    assert_true(s.find("1") >= 0, "print obj has value 1")
+    assert_true('"a"' in s, "print obj has key a")
+    assert_true("1" in s, "print obj has value 1")
 
 
 def test_subscript_access() raises:
@@ -1152,6 +1153,50 @@ def test_no_clock_symbol_clash() raises:
     assert_int_eq(obj.get_int("k17"), 17, "seeded lookup")
 
 
+def _count_items(r: JsonRef) raises -> Int:
+    var n = 0
+    for _ in r.items():
+        n += 1
+    return n
+
+
+def _count_entries(r: JsonRef) raises -> Int:
+    var n = 0
+    for _ in r.entries():
+        n += 1
+    return n
+
+
+def test_for_loops_stop_at_end() raises:
+    """A for loop over items()/entries() runs exactly len() times. Mojo 1.3 ends
+    the loop on StopIteration and ignores __has_next__."""
+    var doc = parse_json(
+        '{"e":[],"o":[7],"m":[1,2,3,4,5],"n":[[],[1,[2,3]],{"k":[4]}],'
+        '"eo":{},"o1":{"a":1},"mo":{"a":1,"b":[],"c":{"d":2},"e":3}}'
+    )
+    assert_int_eq(_count_items(doc["e"]), 0, "empty array")
+    assert_int_eq(_count_items(doc["o"]), 1, "1-element array")
+    assert_int_eq(_count_items(doc["m"]), 5, "many-element array")
+    assert_int_eq(_count_items(doc["n"]), 3, "nested array outer")
+    assert_int_eq(_count_items(doc["n"][0]), 0, "nested empty")
+    assert_int_eq(_count_items(doc["n"][1]), 2, "nested mixed")
+    assert_int_eq(_count_items(doc["n"][1][1]), 2, "nested deep")
+    assert_int_eq(_count_entries(doc["eo"]), 0, "empty object")
+    assert_int_eq(_count_entries(doc["o1"]), 1, "1-member object")
+    assert_int_eq(_count_entries(doc["mo"]), 4, "many-member object")
+    assert_int_eq(_count_entries(doc["n"][2]), 1, "object inside array")
+    assert_int_eq(_count_entries(doc.root()), 7, "root object")
+    # An iterator at the end must not run past it into the next sibling.
+    var total = 0
+    for a in doc["m"].items():
+        total += Int(a.as_int())
+    assert_int_eq(total, 15, "sum stops at last element")
+    var keys = String()
+    for m in doc["mo"].entries():
+        keys += m.key()
+    assert_str_eq(keys, "abce", "member keys stop at last member")
+
+
 # ============================================================================
 # Test Runner
 # ============================================================================
@@ -1316,6 +1361,9 @@ def main() raises:
     run_test[test_large_object]("large object", passed, failed)
 
     # Flat documents
+    run_test[test_for_loops_stop_at_end](
+        "for loops stop at end", passed, failed
+    )
     run_test[test_doc_iteration]("doc iteration", passed, failed)
     run_test[test_doc_views_no_copy]("doc views (no copy)", passed, failed)
     run_test[test_large_object_lookup_edges](

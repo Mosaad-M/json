@@ -13,7 +13,7 @@ def _repeat(item: String, n: Int) -> String:
     # Exact size, so the input text adds no slack to peak RSS. reserve() is
     # deprecated in Mojo 1.1 (reserve_bytes, absent in 1.0); switch to
     # String(capacity_bytes=) once 1.0 support is dropped.
-    s.reserve(item.byte_length() * n + 2)
+    s.reserve_bytes(item.byte_length() * n + 2)
     s += "["
     for i in range(n):
         if i > 0:

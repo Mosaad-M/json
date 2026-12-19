@@ -11,7 +11,6 @@ from json import parse_json
 def main() raises:
     var f = open(String(argv()[1]), "r")
     var cases = parse_json(f.read())
-    f.close()
     var failures = 0
     var i_accepted = 0
     var i_rejected = 0
